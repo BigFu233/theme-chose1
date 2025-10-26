@@ -1,0 +1,10 @@
+[build]
+publish = "."
+command = ""
+
+# Redirect root to the main HTML file
+[[redirects]]
+from = "/"
+to = "/主题抽取.html"
+status = 200
+force = true

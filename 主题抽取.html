@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>摄影主题抽取</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            color: #2c3e50;
+            padding: 40px 20px;
+            min-height: 100vh;
+            margin: 0;
+            background-attachment: fixed;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 50px 40px;
+            border-radius: 24px;
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.1),
+                0 0 0 1px rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(20px);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #3498db, #9b59b6, #e74c3c, #f39c12);
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 40px;
+            font-weight: 300;
+            font-size: 2.8em;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.1em;
+            margin-bottom: 40px;
+            font-weight: 300;
+        }
+        
+        #themeDisplay {
+            font-size: 2.8em;
+            margin: 50px 0;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: #2c3e50;
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            border-radius: 20px;
+            padding: 40px;
+            border: 2px solid rgba(52, 152, 219, 0.2);
+            transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 
+                inset 0 2px 4px rgba(0,0,0,0.05),
+                0 8px 25px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        
+        .theme-name {
+            font-size: 1em;
+            transition: all 0.6s ease;
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .theme-tip {
+            font-size: 0.35em;
+            margin-top: 25px;
+            color: #5d6d7e;
+            line-height: 1.6;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.8s ease 0.6s;
+            font-weight: 400;
+            max-width: 80%;
+        }
+        
+        .theme-tip.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        #drawButton {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 20px 60px;
+            font-size: 1.3em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 
+                0 8px 20px rgba(52, 152, 219, 0.4),
+                0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+        
+        #drawButton:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 12px 25px rgba(52, 152, 219, 0.5),
+                0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        #drawButton:active {
+            transform: translateY(-1px);
+        }
+        
+        #drawButton:disabled {
+            background: linear-gradient(135deg, #bdc3c7, #95a5a6);
+            transform: none;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        
+        #drawButton::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.8s ease;
+        }
+        
+        #drawButton:hover::before {
+            left: 100%;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 30px 0;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        .stat-item {
+            background: rgba(248, 249, 250, 0.8);
+            padding: 15px 25px;
+            border-radius: 15px;
+            border: 1px solid rgba(52, 152, 219, 0.1);
+        }
+        
+        .idea {
+            font-size: 0.95em;
+            color: #5d6d7e;
+            margin-top: 50px;
+            text-align: left;
+            line-height: 1.7;
+            border-top: 1px solid rgba(236, 240, 241, 0.8);
+            padding-top: 25px;
+            background: rgba(248, 249, 250, 0.6);
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .highlight {
+            background: linear-gradient(120deg, #a8e6cf 0%, #a8e6cf 100%);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        @keyframes shuffle {
+            0% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.03) rotate(1deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        
+        .shuffling {
+            animation: shuffle 0.4s ease-in-out infinite;
+        }
+        
+        .final-reveal {
+            animation: finalReveal 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        
+        @keyframes finalReveal {
+            0% { 
+                transform: scale(0.9);
+                opacity: 0;
+            }
+            60% { 
+                transform: scale(1.02);
+            }
+            100% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .pulse {
+            animation: pulse 3s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { 
+                box-shadow: 0 0 0 0 rgba(52, 152, 219, 0.4),
+                          0 8px 25px rgba(0,0,0,0.1);
+            }
+            70% { 
+                box-shadow: 0 0 0 15px rgba(52, 152, 219, 0),
+                          0 12px 35px rgba(0,0,0,0.15);
+            }
+            100% { 
+                box-shadow: 0 0 0 0 rgba(52, 152, 219, 0),
+                          0 8px 25px rgba(0,0,0,0.1);
+            }
+        }
+        
+        .floating {
+            animation: floating 6s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .theme-counter {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(52, 152, 219, 0.1);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            color: #3498db;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container floating">
+        <div class="theme-counter">🎯 50个主题可选</div>
+        <h1>摄影主题抽取</h1>
+        <div class="subtitle">让每一次快门都充满创意与惊喜</div>
+        
+        <div class="stats">
+            <div class="stat-item">📸 创意挑战</div>
+            <div class="stat-item">🎨 灵感激发</div>
+            <div class="stat-item">🌟 技巧提升</div>
+        </div>
+        
+        <div id="themeDisplay">
+            <div class="theme-name">准备开始创意之旅</div>
+            <div class="theme-tip"></div>
+        </div>
+        
+        <button id="drawButton">🎲 开始抽取主题</button>
+        
+        <div class="idea">
+            <p><strong>💡 创作指南：</strong>抽到主题后，先静心思考这个词汇带来的<strong class="highlight">视觉联想、情感共鸣与个人记忆</strong>。尝试用<strong class="highlight">隐喻、象征、抽象</strong>的手法来表达，关注<strong class="highlight">光影、构图、色彩</strong>的情绪传达。记住，好的摄影作品在于<strong class="highlight">引发观者的感受与想象</strong>。</p>
+        </div>
+    </div>
+
+    <script>
+        // 扩展摄影主题库 - 共50个主题
+        const themes = [
+            { name: "痕迹", tip: "关注存在过的证明：磨损、残留、记忆的印记" },
+            { name: "浮游", tip: "表现悬浮、失重、不确定的梦幻状态" },
+            { name: "之间", tip: "捕捉过渡与临界时刻：晨昏之交、季节转换" },
+            { name: "回响", tip: "可视化无形之物：声音的波动、记忆的涟漪" },
+            { name: "容器", tip: "探索承载的哲学：从茶杯到手掌，从心到星空" },
+            { name: "距离", tip: "表现物理距离与心理距离的反差美学" },
+            { name: "阈限空间", tip: "那些被遗忘的过渡地带，营造超现实感" },
+            { name: "触觉", tip: "用视觉唤起触觉：粗糙、光滑、温暖、冰冷" },
+            { name: "消逝", tip: "记录正在消失或转变的珍贵瞬间" },
+            { name: "秩序与混沌", tip: "在规律中寻找混乱，在混乱中建立秩序" },
+            { name: "孤独", tip: "并非无人，而是即使身在人群中的独特存在感" },
+            { name: "共生", tip: "表现不同元素之间相互依存的美学关系" },
+            { name: "隐喻", tip: "用视觉语言创造谜题，让A代表B的哲学" },
+            { name: "节奏", tip: "通过重复、间隔创造视觉上的音乐性" },
+            { name: "沉默", tip: "如何用画面表达'此时无声胜有声'的意境" },
+            { name: "反射", tip: "探索镜面、水面中扭曲的另类现实" },
+            { name: "生长", tip: "捕捉生命力突破束缚的瞬间张力" },
+            { name: "重量", tip: "用视觉表现轻盈与沉重的对比美学" },
+            { name: "交织", tip: "线条、命运、故事线的相互缠绕与融合" },
+            { name: "透明", tip: "透过表象看本质，表现层次的穿透感" },
+            { name: "循环", tip: "寻找周而复始的永恒图案与生命轮回" },
+            { name: "缺席", tip: "通过存在来表现缺失，空椅子中的故事" },
+            { name: "边界", tip: "探索有形与无形的界限，分隔与连接" },
+            { name: "记忆碎片", tip: "不完整的、模糊的、拼图般的情感记忆" },
+            { name: "等待", tip: "捕捉静止中的张力，期待的美学" },
+            { name: "侵蚀", tip: "时间与自然力量在物质上留下的诗意" },
+            { name: "光迹", tip: "用长时间曝光绘制光在时间中的运动轨迹" },
+            { name: "密度", tip: "表现稀疏与密集的视觉对比与平衡" },
+            { name: "变形", tip: "记录物质形态转变的奇妙过程" },
+            { name: "共鸣", tip: "表现不同元素之间无形的和谐振动" },
+            { name: "影子游戏", tip: "探索光与影的对话，现实的另一面" },
+            { name: "微观世界", tip: "发现被忽略的微小世界中的宏大叙事" },
+            { name: "城市脉搏", tip: "捕捉都市生活的节奏与生命律动" },
+            { name: "自然纹理", tip: "大自然创造的独特图案与质感" },
+            { name: "运动模糊", tip: "用动态模糊表现时间流逝的速度感" },
+            { name: "对称之美", tip: "寻找生活中的对称与平衡美学" },
+            { name: "破碎完整", tip: "在不完整中寻找另一种完整" },
+            { name: "色彩情绪", tip: "用色彩直接表达情感的强度" },
+            { name: "负空间", tip: "利用留白创造想象的空间" },
+            { name: "重复变异", tip: "在重复中寻找微妙的变化与突破" },
+            { name: "晨昏时刻", tip: "捕捉一天中最具魔力的光线时刻" },
+            { name: "雨的情绪", tip: "表现雨水带来的各种情感氛围" },
+            { name: "雾中谜语", tip: "利用雾气创造神秘与朦胧美" },
+            { name: "倒影世界", tip: "探索水中倒影的虚幻现实" },
+            { name: "街头故事", tip: "捕捉城市街头的瞬间叙事" },
+            { name: "静物生命", tip: "为静止的物体注入生命与故事" },
+            { name: "人潮孤岛", tip: "在拥挤中表现个体的孤独" },
+            { name: "时光层叠", tip: "表现不同时间在同一空间的叠加" },
+            { name: "几何诗意", tip: "发现生活中的几何形态与韵律" },
+            { name: "意外之美", tip: "捕捉计划之外的惊喜与美感" }
+        ];
+
+        const drawButton = document.getElementById('drawButton');
+        const themeDisplay = document.getElementById('themeDisplay');
+        const themeName = themeDisplay.querySelector('.theme-name');
+        const themeTip = themeDisplay.querySelector('.theme-tip');
+
+        function createConfetti() {
+            const colors = ['#3498db', '#e74c3c', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c'];
+            for (let i = 0; i < 60; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.top = '-20px';
+                confetti.style.opacity = '1';
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                confetti.style.width = Math.random() * 12 + 6 + 'px';
+                confetti.style.height = confetti.style.width;
+                document.querySelector('.container').appendChild(confetti);
+                
+                const animation = confetti.animate([
+                    { 
+                        transform: `translate(0, 0) rotate(0deg)`,
+                        opacity: 1
+                    },
+                    { 
+                        transform: `translate(${Math.random() * 300 - 150}px, ${window.innerHeight}px) rotate(${Math.random() * 720}deg)`,
+                        opacity: 0
+                    }
+                ], {
+                    duration: 1500 + Math.random() * 1500,
+                    easing: 'cubic-bezier(0.1, 0.8, 0.2, 1)'
+                });
+                
+                animation.onfinish = () => confetti.remove();
+            }
+        }
+
+        drawButton.addEventListener('click', function() {
+            drawButton.disabled = true;
+            drawButton.textContent = '🎨 创意抽取中...';
+
+            themeTip.classList.remove('show');
+            themeTip.textContent = '';
+
+            themeDisplay.classList.add('shuffling');
+            
+            let shuffleCount = 0;
+            const maxShuffles = 20;
+            let speed = 150;
+
+            const shuffleInterval = setInterval(() => {
+                const randomIndex = Math.floor(Math.random() * themes.length);
+                themeName.textContent = themes[randomIndex].name;
+                
+                const hue = (shuffleCount * 12) % 360;
+                themeDisplay.style.background = `linear-gradient(145deg, hsl(${hue}, 60%, 96%), hsl(${hue + 30}, 60%, 98%))`;
+                themeDisplay.style.borderColor = `hsl(${hue}, 50%, 70%)`;
+
+                shuffleCount++;
+                
+                if (shuffleCount > maxShuffles * 0.6) {
+                    speed += 20;
+                }
+
+                if (shuffleCount >= maxShuffles) {
+                    clearInterval(shuffleInterval);
+                    
+                    setTimeout(() => {
+                        themeDisplay.classList.remove('shuffling');
+                        const finalIndex = Math.floor(Math.random() * themes.length);
+                        const finalTheme = themes[finalIndex];
+                        
+                        themeDisplay.classList.add('final-reveal');
+                        themeDisplay.style.background = 'linear-gradient(145deg, #fff9c4, #fffde7)';
+                        themeDisplay.style.borderColor = '#f39c12';
+                        themeDisplay.classList.add('pulse');
+                        
+                        themeName.textContent = finalTheme.name;
+                        themeTip.textContent = finalTheme.tip;
+                        
+                        setTimeout(() => {
+                            themeTip.classList.add('show');
+                        }, 800);
+
+                        createConfetti();
+
+                        setTimeout(() => {
+                            drawButton.disabled = false;
+                            drawButton.textContent = '🔄 重新抽取主题';
+                            themeDisplay.classList.remove('final-reveal');
+                        }, 1500);
+                        
+                    }, 300);
+                }
+            }, speed);
+        });
+    </script>
+</body>
+</html>
